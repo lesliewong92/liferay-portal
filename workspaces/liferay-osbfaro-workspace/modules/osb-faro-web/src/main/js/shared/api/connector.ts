@@ -85,6 +85,19 @@ export function fetchEnabledProviderTypes({groupId}: RESTParams) {
 	});
 }
 
+export function fetchStarredAccountsCounts({
+	groupId,
+	id,
+}: {
+	groupId: string;
+	id: string;
+}): Promise<{enriched: number; matched: number; synced: number}> {
+	return sendRequest({
+		method: 'GET',
+		path: `contacts/${groupId}/data-source-metrics/${id}/starred_accounts_counts`,
+	});
+}
+
 export function generateConnectorToken({
 	groupId,
 	type,

@@ -5,6 +5,7 @@ import {
 	createConnector,
 	fetchConnectorEntityCount,
 	fetchEnabledProviderTypes,
+	fetchStarredAccountsCounts,
 	generateConnectorToken,
 	updateConnector,
 } from '../connector';
@@ -113,6 +114,17 @@ describe('Connector API', () => {
 			expect(sendRequest).toHaveBeenCalledWith({
 				method: 'GET',
 				path: 'contacts/23/data_source/provider_types',
+			});
+		});
+	});
+
+	describe('fetchStarredAccountsCounts', () => {
+		it('builds the counts path from the data source id', () => {
+			fetchStarredAccountsCounts({groupId: '23', id: '7'});
+
+			expect(sendRequest).toHaveBeenCalledWith({
+				method: 'GET',
+				path: 'contacts/23/data-source-metrics/7/starred_accounts_counts',
 			});
 		});
 	});
