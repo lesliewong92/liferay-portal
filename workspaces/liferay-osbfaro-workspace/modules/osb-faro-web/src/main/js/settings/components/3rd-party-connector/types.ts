@@ -17,6 +17,11 @@ export interface ConnectorEntityCellProps {
 	};
 }
 
+export interface ConnectorEntityCount {
+	label: string;
+	value: number;
+}
+
 export interface ConnectorEntityFetchParams {
 	groupId: string;
 	id: string;
@@ -25,6 +30,9 @@ export interface ConnectorEntityFetchParams {
 export interface ConnectorEntityDescriptor {
 	entity: Entity;
 	fetchCount?: (params: ConnectorEntityFetchParams) => Promise<number>;
+	fetchCounts?: (
+		params: ConnectorEntityFetchParams
+	) => Promise<ConnectorEntityCount[]>;
 }
 
 export interface ConnectorColumnDescriptor {

@@ -136,4 +136,56 @@ describe('ConnectorEntities', () => {
 
 		expect(container.querySelectorAll('.list-group-item')).toHaveLength(0);
 	});
+
+	it('renders each labelled count of an entity whose descriptor fetches several counts', () => {
+		const {getByText} = render(
+			<ConnectorEntities
+				entities={[{entity: Entity.Accounts, fetchCounts: jest.fn()}]}
+				labelledCounts={{
+					[Entity.Accounts]: [
+						{label: 'Items Synced', value: 1248},
+						{label: 'Items Matched', value: 1102},
+						{label: 'Accounts Enriched', value: 964},
+					],
+				}}
+				syncedCounts={{}}
+			/>
+		);
+
+		expect(getByText('1,248 Items Synced')).toBeInTheDocument();
+		expect(getByText('1,102 Items Matched')).toBeInTheDocument();
+		expect(getByText('964 Accounts Enriched')).toBeInTheDocument();
+		expect(getByText(/^configured$/i)).toBeInTheDocument();
+	});
+
+	it('renders the Unconfigured label when every labelled count is 0', () => {
+		const {getByText} = render(
+			<ConnectorEntities
+				entities={[{entity: Entity.Accounts, fetchCounts: jest.fn()}]}
+				labelledCounts={{
+					[Entity.Accounts]: [
+						{label: 'Items Synced', value: 0},
+						{label: 'Items Matched', value: 0},
+					],
+				}}
+				syncedCounts={{}}
+			/>
+		);
+
+		expect(getByText('0 Items Synced')).toBeInTheDocument();
+		expect(getByText(/^unconfigured$/i)).toBeInTheDocument();
+	});
+
+	it('renders a dash when the labelled counts failed to load', () => {
+		const {getByText, queryByText} = render(
+			<ConnectorEntities
+				entities={[{entity: Entity.Accounts, fetchCounts: jest.fn()}]}
+				labelledCounts={{[Entity.Accounts]: null}}
+				syncedCounts={{}}
+			/>
+		);
+
+		expect(getByText('–')).toBeInTheDocument();
+		expect(queryByText(/items synced/i)).toBeNull();
+	});
 });

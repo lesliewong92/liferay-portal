@@ -19,7 +19,7 @@ import {
 	ConnectorAvailableDataAlertKind,
 	getConnectorAvailableDataAlert,
 } from './getConnectorAvailableDataAlert';
-import {ConnectorConfig, ConnectorStatus} from './types';
+import {ConnectorConfig, ConnectorEntityCount, ConnectorStatus} from './types';
 import {
 	ConnectorStatusItem,
 	getInitialLogEntries,
@@ -34,6 +34,7 @@ import {getConnectorConnectionStatusAlert} from './getConnectorConnectionStatusA
 import {getConnectorEndpointURL} from './getConnectorEndpointURL';
 import {getConnectorStatus} from './getConnectorStatus';
 import {getConnectorStatusDisplay} from './getConnectorStatusDisplay';
+import {getLabelledCountsTotal} from './getLabelledCountsTotal';
 import {revoke} from 'shared/api/api-tokens';
 import {Text} from '@clayui/core';
 import {useDisconnectDataSource} from '../data-source/utils';
@@ -427,23 +428,39 @@ const ConnectorEntityList: React.FC<IConnectorEntityListProps> = ({
 	const countResponse = useRequest({
 		dataSourceFn: async (params) => {
 			const entries = await Promise.all(
-				config.entities.map(async ({entity, fetchCount}) => {
-					if (!fetchCount) {
-						return [entity, 0] as const;
-					}
+				config.entities.map(
+					async ({entity, fetchCount, fetchCounts}) => {
+						if (fetchCounts) {
+							try {
+								const labelledCounts = await fetchCounts({
+									groupId: params.groupId,
+									id: params.id!,
+								});
 
-					try {
-						const count = await fetchCount({
-							groupId: params.groupId,
-							id: params.id!,
-						});
+								return [entity, labelledCounts] as const;
+							}
+							catch (error) {
+								return [entity, null] as const;
+							}
+						}
 
-						return [entity, count ?? 0] as const;
+						if (!fetchCount) {
+							return [entity, 0] as const;
+						}
+
+						try {
+							const count = await fetchCount({
+								groupId: params.groupId,
+								id: params.id!,
+							});
+
+							return [entity, count ?? 0] as const;
+						}
+						catch (error) {
+							return [entity, 0] as const;
+						}
 					}
-					catch (error) {
-						return [entity, 0] as const;
-					}
-				})
+				)
 			);
 
 			return Object.fromEntries(entries);
@@ -452,19 +469,33 @@ const ConnectorEntityList: React.FC<IConnectorEntityListProps> = ({
 	});
 
 	const counts = (countResponse.data ?? {}) as {
-		[entity: string]: number | undefined;
+		[entity: string]: ConnectorEntityCount[] | number | null | undefined;
 	};
 
+	const labelledCounts: {[entity: string]: ConnectorEntityCount[] | null} =
+		{};
 	const syncedCounts: {[entity: string]: number | undefined} = {};
 
-	config.entities.forEach(({entity}) => {
-		syncedCounts[entity] = counts[entity] ?? 0;
+	config.entities.forEach(({entity, fetchCounts}) => {
+		const count = counts[entity];
+
+		if (fetchCounts) {
+			labelledCounts[entity] = Array.isArray(count) ? count : null;
+		}
+		else {
+			syncedCounts[entity] = typeof count === 'number' ? count : 0;
+		}
 	});
 
-	const totalCount = Object.values(counts).reduce<number>(
-		(sum, c) => sum + (typeof c === 'number' ? c : 0),
-		0
-	);
+	const totalCount = Object.values(counts).reduce<number>((sum, count) => {
+		if (typeof count === 'number') {
+			return sum + count;
+		}
+
+		return (
+			sum + getLabelledCountsTotal(Array.isArray(count) ? count : null)
+		);
+	}, 0);
 	const hasData = totalCount > 0;
 
 	const connectorStatus = getConnectorStatus(dataSource);
@@ -529,6 +560,7 @@ const ConnectorEntityList: React.FC<IConnectorEntityListProps> = ({
 				<ConnectorEntities
 					connectorStatus={connectorStatus}
 					entities={config.entities}
+					labelledCounts={labelledCounts}
 					syncedCounts={syncedCounts}
 				/>
 			</div>

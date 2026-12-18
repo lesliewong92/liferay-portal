@@ -1,7 +1,7 @@
 import ConnectorOverview from '../ConnectorOverview';
 import mockStore from 'test/mock-store';
 import React from 'react';
-import {ConnectorConfig, Entity} from '../types';
+import {ConnectorConfig, ConnectorEntityCount, Entity} from '../types';
 import {IntegrationType} from 'settings/components/data-source/types';
 import {DataSource} from 'shared/util/records';
 import {DataSourceStates, DataSourceStatuses} from 'shared/util/constants';
@@ -156,7 +156,9 @@ const renderOverview = (
 		</WorkspacePage>
 	);
 
-const mockEntityCounts = (counts: {[entity: string]: number | undefined}) =>
+const mockEntityCounts = (counts: {
+	[entity: string]: ConnectorEntityCount[] | number | null | undefined;
+}) =>
 	useRequestMock.mockReturnValue({
 		data: counts,
 		error: false,
@@ -1086,6 +1088,87 @@ describe('ConnectorOverview', () => {
 					/^you have successfully connected to your data source\. complete your data source configuration to start syncing data\.$/i
 				)
 			).toBeInTheDocument();
+		});
+	});
+
+	describe('Synced Data card — labelled counts', () => {
+		const fetchCounts = jest.fn();
+
+		const labelledCountsConfig = buildConfig({
+			entities: [{entity: Entity.Accounts, fetchCounts}],
+		});
+
+		it('renders each labelled count of the entity row', () => {
+			mockEntityCounts({
+				[Entity.Accounts]: [
+					{label: 'Items Synced', value: 1248},
+					{label: 'Items Matched', value: 1102},
+				],
+			});
+
+			const {getByText} = renderOverview({config: labelledCountsConfig});
+
+			expect(getByText('1,248 Items Synced')).toBeInTheDocument();
+			expect(getByText('1,102 Items Matched')).toBeInTheDocument();
+		});
+
+		it('renders a dash in the entity row when its counts failed to load', () => {
+			mockEntityCounts({[Entity.Accounts]: null});
+
+			const {getByText} = renderOverview({config: labelledCountsConfig});
+
+			expect(getByText('–')).toBeInTheDocument();
+		});
+
+		it('treats labelled counts above 0 as data for the Available Data alert', () => {
+			mockEntityCounts({
+				[Entity.Accounts]: [{label: 'Items Synced', value: 3}],
+			});
+
+			const {getByText} = renderOverview({
+				config: labelledCountsConfig,
+				dataSource: buildDataSource(DataSourceStatuses.Active),
+			});
+
+			expect(
+				getByText(
+					/^your data may take some time to appear as syncing completes\.$/i
+				)
+			).toBeInTheDocument();
+		});
+
+		it('fetches the labelled counts with the group and data source IDs', async () => {
+			fetchCounts.mockResolvedValue([{label: 'Items Synced', value: 7}]);
+
+			renderOverview({config: labelledCountsConfig});
+
+			const {dataSourceFn, variables} =
+				useRequestMock.mock.calls[
+					useRequestMock.mock.calls.length - 1
+				][0];
+
+			expect(await dataSourceFn(variables)).toEqual({
+				[Entity.Accounts]: [{label: 'Items Synced', value: 7}],
+			});
+			expect(fetchCounts).toHaveBeenCalledWith({
+				groupId: '23',
+				id: 'ds-1',
+			});
+		});
+
+		it('marks the labelled counts as failed when they cannot be fetched', async () => {
+			fetchCounts.mockRejectedValue(new Error('error'));
+
+			renderOverview({config: labelledCountsConfig});
+
+			const {dataSourceFn, variables} =
+				useRequestMock.mock.calls[
+					useRequestMock.mock.calls.length - 1
+				][0];
+
+			expect(await dataSourceFn(variables)).toEqual({
+				[Entity.Accounts]: null,
+			});
 		});
 	});
 });
