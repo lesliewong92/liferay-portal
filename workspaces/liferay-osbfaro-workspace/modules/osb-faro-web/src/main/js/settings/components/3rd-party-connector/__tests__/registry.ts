@@ -23,6 +23,13 @@ describe('connector registry', () => {
 			expect(config?.type).toBe(DataSourceTypes.Hubspot);
 		});
 
+		it('returns the starred accounts config when looked up by enum value', () => {
+			const config = getConnectorConfig(DataSourceTypes.StarredAccounts);
+
+			expect(config?.slug).toBe('starred_accounts');
+			expect(config?.type).toBe(DataSourceTypes.StarredAccounts);
+		});
+
 		it('returns the marketo config when looked up by enum value', () => {
 			const config = getConnectorConfig(
 				DataSourceTypes.MarketoEventStream
@@ -37,6 +44,9 @@ describe('connector registry', () => {
 			expect(getConnectorConfig('DEMANDBASE')?.slug).toBe('demandbase');
 			expect(getConnectorConfig('HUBSPOT')?.slug).toBe('hubspot');
 			expect(getConnectorConfig('MARKETO')?.slug).toBe('marketo');
+			expect(getConnectorConfig('STARRED_ACCOUNTS')?.slug).toBe(
+				'starred_accounts'
+			);
 		});
 
 		it('is case-insensitive on the lookup key', () => {
@@ -60,7 +70,12 @@ describe('connector registry', () => {
 				.map((c) => c.slug)
 				.sort();
 
-			expect(slugs).toEqual(['demandbase', 'hubspot', 'marketo']);
+			expect(slugs).toEqual([
+				'demandbase',
+				'hubspot',
+				'marketo',
+				'starred_accounts',
+			]);
 		});
 	});
 
@@ -81,7 +96,12 @@ describe('connector registry', () => {
 				.map((c) => c.slug)
 				.sort();
 
-			expect(slugs).toEqual(['demandbase', 'hubspot', 'marketo']);
+			expect(slugs).toEqual([
+				'demandbase',
+				'hubspot',
+				'marketo',
+				'starred_accounts',
+			]);
 		});
 
 		it('hides every connector that requires LDP when the plan is not LDP', () => {
@@ -103,13 +123,43 @@ describe('connector registry', () => {
 				.map((c) => c.slug)
 				.sort();
 
-			expect(slugs).toEqual(['demandbase', 'hubspot', 'marketo']);
+			expect(slugs).toEqual([
+				'demandbase',
+				'hubspot',
+				'marketo',
+				'starred_accounts',
+			]);
 		});
 
 		it('hides LDP-only connectors when the plan is not given', () => {
 			const slugs = listAvailableConnectors(new Set()).map((c) => c.slug);
 
 			expect(slugs).toEqual([]);
+		});
+
+		it('shows starred accounts on an LDP plan', () => {
+			const slugs = listAvailableConnectors(new Set(), true).map(
+				(c) => c.slug
+			);
+
+			expect(slugs).toContain('starred_accounts');
+		});
+
+		it('hides starred accounts when the plan is not LDP', () => {
+			const slugs = listAvailableConnectors(new Set(), false).map(
+				(c) => c.slug
+			);
+
+			expect(slugs).not.toContain('starred_accounts');
+		});
+
+		it('keeps offering starred accounts when the workspace already has one', () => {
+			const slugs = listAvailableConnectors(
+				new Set([DataSourceTypes.StarredAccounts]),
+				true
+			).map((c) => c.slug);
+
+			expect(slugs).toContain('starred_accounts');
 		});
 	});
 });

@@ -1,5 +1,6 @@
 import ConnectorOverview from '../ConnectorOverview';
 import mockStore from 'test/mock-store';
+import starredAccountsConfig from '../configs/starredAccounts';
 import React from 'react';
 import {ConnectorConfig, ConnectorEntityCount, Entity} from '../types';
 import {IntegrationType} from 'settings/components/data-source/types';
@@ -1201,6 +1202,82 @@ describe('ConnectorOverview', () => {
 				)
 			).toBeNull();
 			expect(queryByText(/^configured$/i)).toBeNull();
+		});
+	});
+
+	describe('Starred Accounts page', () => {
+		it('shows the endpoint URL of the data source and the token of the workspace', async () => {
+			(generateConnectorToken as jest.Mock).mockResolvedValueOnce({
+				token: 'workspace-token',
+			});
+
+			const {getAllByTestId} = renderOverview({
+				config: starredAccountsConfig,
+			});
+
+			await waitFor(() =>
+				expect(
+					getAllByTestId('copy-input-value').map(
+						(node) => node.textContent
+					)
+				).toEqual([
+					`${window.location.origin}/api/starred_accounts/ds-1`,
+					'workspace-token',
+				])
+			);
+
+			expect(generateConnectorToken).toHaveBeenCalledWith({
+				groupId: '23',
+				type: 'starred_accounts',
+			});
+		});
+
+		it('shows the synced, matched and enriched counts without a connection status or a status badge', () => {
+			mockEntityCounts({
+				[Entity.Accounts]: [
+					{label: 'Items Synced', value: 1248},
+					{label: 'Items Matched', value: 1102},
+					{label: 'Accounts Enriched', value: 964},
+				],
+			});
+
+			const {getByText, queryByText} = renderOverview({
+				config: starredAccountsConfig,
+			});
+
+			expect(getByText('1,248 Items Synced')).toBeInTheDocument();
+			expect(getByText('1,102 Items Matched')).toBeInTheDocument();
+			expect(getByText('964 Accounts Enriched')).toBeInTheDocument();
+			expect(queryByText(/^connection status$/i)).toBeNull();
+			expect(queryByText(/^syncing$/i)).toBeNull();
+			expect(queryByText(/^configured$/i)).toBeNull();
+		});
+
+		it('shows 0 for each count of a data source with no data', () => {
+			mockEntityCounts({
+				[Entity.Accounts]: [
+					{label: 'Items Synced', value: 0},
+					{label: 'Items Matched', value: 0},
+					{label: 'Accounts Enriched', value: 0},
+				],
+			});
+
+			const {getByText, queryByText} = renderOverview({
+				config: starredAccountsConfig,
+			});
+
+			expect(getByText('0 Items Synced')).toBeInTheDocument();
+			expect(getByText('0 Items Matched')).toBeInTheDocument();
+			expect(getByText('0 Accounts Enriched')).toBeInTheDocument();
+			expect(queryByText(/^unconfigured$/i)).toBeNull();
+		});
+
+		it('shows a dash when the counts fail to load', () => {
+			mockEntityCounts({[Entity.Accounts]: null});
+
+			const {getByText} = renderOverview({config: starredAccountsConfig});
+
+			expect(getByText('–')).toBeInTheDocument();
 		});
 	});
 });

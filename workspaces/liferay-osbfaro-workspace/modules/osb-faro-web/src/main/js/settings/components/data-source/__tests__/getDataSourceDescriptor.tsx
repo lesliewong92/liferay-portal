@@ -26,6 +26,11 @@ describe('getDataSourceDescriptor', () => {
 			'Salesforce',
 			IntegrationType.AppConnector,
 		],
+		[
+			DataSourceTypes.StarredAccounts,
+			'Starred Accounts',
+			IntegrationType.Webhook,
+		],
 	])('describes %s', (providerType, label, integrationType) => {
 		const descriptor = getDataSourceDescriptor(providerType);
 
@@ -64,6 +69,7 @@ describe('getDataSourceDescriptor', () => {
 		[DataSourceTypes.Demandbase],
 		[DataSourceTypes.Hubspot],
 		[DataSourceTypes.MarketoEventStream],
+		[DataSourceTypes.StarredAccounts],
 	])('gives %s an onboarding page', (providerType) => {
 		expect(
 			getDataSourceDescriptor(providerType)?.OnboardingPage

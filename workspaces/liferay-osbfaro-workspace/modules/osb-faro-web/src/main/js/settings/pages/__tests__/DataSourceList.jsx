@@ -423,6 +423,7 @@ describe('DataSourceList', () => {
 			DataSourceTypes.MarketoCampaign,
 			DataSourceTypes.MarketoEventStream,
 			DataSourceTypes.Salesforce,
+			DataSourceTypes.StarredAccounts,
 			'ZOHO_CRM',
 		]);
 
@@ -442,6 +443,35 @@ describe('DataSourceList', () => {
 			expect(getMenuItemLabels()).toEqual(ALL_MENU_ITEM_LABELS)
 		);
 	});
+
+	it('offers starred accounts when its provider type is enabled', async () => {
+		fetchEnabledProviderTypes.mockResolvedValue([
+			DataSourceTypes.StarredAccounts,
+			'ZOHO_CRM',
+		]);
+
+		await openAddDataSourceMenu();
+
+		await waitFor(() =>
+			expect(getMenuItemLabels()).toEqual([
+				'Starred Accounts',
+				'Zoho CRM',
+			])
+		);
+	});
+
+	it('does not offer starred accounts when its provider type is not enabled', async () => {
+		fetchEnabledProviderTypes.mockResolvedValue([
+			DataSourceTypes.Demandbase,
+			'ZOHO_CRM',
+		]);
+
+		await openAddDataSourceMenu();
+
+		await waitFor(() =>
+			expect(getMenuItemLabels()).toEqual(['Demandbase', 'Zoho CRM'])
+		);
+	});
 });
 
 const ALL_MENU_ITEM_LABELS = [
@@ -451,6 +481,7 @@ const ALL_MENU_ITEM_LABELS = [
 	'Demandbase',
 	'HubSpot',
 	'Marketo Event Stream',
+	'Starred Accounts',
 	'Zoho CRM',
 ];
 
