@@ -31,6 +31,7 @@ import {DataSourceStatuses} from 'shared/util/constants';
 import {fetch} from 'shared/api/data-source';
 import {generateConnectorToken, updateConnector} from 'shared/api/connector';
 import {getConnectorConnectionStatusAlert} from './getConnectorConnectionStatusAlert';
+import {getConnectorEndpointURL} from './getConnectorEndpointURL';
 import {getConnectorStatus} from './getConnectorStatus';
 import {getConnectorStatusDisplay} from './getConnectorStatusDisplay';
 import {revoke} from 'shared/api/api-tokens';
@@ -61,7 +62,7 @@ const ConnectorOverview: React.FC<IConnectorOverviewProps> = ({
 		params: {id = ''},
 	} = pageConfig;
 
-	const endpointURL = `${window.location.origin}${config.endpointPath}`;
+	const endpointURL = getConnectorEndpointURL(config.endpointPath, id);
 
 	const handleUpdateDataSource = async () => {
 		try {
@@ -230,7 +231,7 @@ const ConnectorOverview: React.FC<IConnectorOverviewProps> = ({
 								<CopyInputValue
 									disabled={false}
 									title={Liferay.Language.get('endpoint-url')}
-									value={endpointURL}
+									value={endpointURL ?? ''}
 								/>
 							</ClayLayout.Col>
 

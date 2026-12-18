@@ -621,6 +621,22 @@ describe('ConnectorOverview', () => {
 
 			expect(values).toContain(`${window.location.origin}/api/custom`);
 		});
+
+		it('puts the data source ID into an endpoint path that asks for it', () => {
+			const config = buildConfig({
+				endpointPath: '/api/custom/{dataSourceId}',
+			});
+
+			const {getAllByTestId} = renderOverview({config});
+
+			const values = getAllByTestId('copy-input-value').map(
+				(node) => node.textContent
+			);
+
+			expect(values).toContain(
+				`${window.location.origin}/api/custom/ds-1`
+			);
+		});
 	});
 
 	describe('Synced Data card — count fetch states', () => {

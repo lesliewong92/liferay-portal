@@ -9,6 +9,7 @@ jest.mock('shared/api/connector', () => ({
 import ConnectorAuth from '../ConnectorAuth';
 import React from 'react';
 import {ConnectorConfig} from '../types';
+import {DataSource} from 'shared/util/records';
 import {IntegrationType} from 'settings/components/data-source/types';
 import {
 	createConnector,
@@ -96,5 +97,40 @@ describe('ConnectorAuth', () => {
 				name: 'Acme',
 			})
 		);
+	});
+
+	it('hides the endpoint URL of a path that needs a data source ID before the data source exists', async () => {
+		const config = buildConfig({
+			endpointPath: '/api/acme_accounts/{dataSourceId}',
+		});
+
+		const {queryByText} = render(
+			<ConnectorAuth config={config} groupId="23" onSubmit={jest.fn()} />
+		);
+
+		await waitFor(() => expect(generateConnectorToken).toHaveBeenCalled());
+
+		expect(queryByText('ENDPOINT_LABEL_ACME')).toBeNull();
+	});
+
+	it('shows the endpoint URL with the ID of an existing data source', async () => {
+		const config = buildConfig({
+			endpointPath: '/api/acme_accounts/{dataSourceId}',
+		});
+
+		const {getByDisplayValue} = render(
+			<ConnectorAuth
+				config={config}
+				dataSource={new DataSource({id: '456', name: 'Acme'})}
+				groupId="23"
+				onSubmit={jest.fn()}
+			/>
+		);
+
+		await waitFor(() => expect(generateConnectorToken).toHaveBeenCalled());
+
+		expect(
+			getByDisplayValue(`${window.location.origin}/api/acme_accounts/456`)
+		).toBeInTheDocument();
 	});
 });

@@ -12,6 +12,7 @@ import {
 } from 'shared/api/connector';
 import {CredentialTypes} from 'shared/util/constants';
 import {DataSource} from 'shared/util/records';
+import {getConnectorEndpointURL} from './getConnectorEndpointURL';
 import {Text} from '@clayui/core';
 
 interface IConnectorAuthProps {
@@ -33,7 +34,10 @@ const ConnectorAuth: React.FC<IConnectorAuthProps> = ({
 	onCancel,
 	onSubmit,
 }) => {
-	const endpointURL = `${window.location.origin}${config.endpointPath}`;
+	const endpointURL = getConnectorEndpointURL(
+		config.endpointPath,
+		dataSource?.id
+	);
 
 	const [token, setToken] = useState('');
 	const [isSubmitting, setIsSubmitting] = useState(false);
@@ -120,15 +124,21 @@ const ConnectorAuth: React.FC<IConnectorAuthProps> = ({
 				}
 			}}
 		>
-			<label htmlFor="endpoint">
-				<Text weight="semi-bold">{config.languages.endpointLabel}</Text>
-			</label>
+			{endpointURL && (
+				<>
+					<label htmlFor="endpoint">
+						<Text weight="semi-bold">
+							{config.languages.endpointLabel}
+						</Text>
+					</label>
 
-			<Text as="p" color="secondary" size={3}>
-				{config.languages.endpointHelper}
-			</Text>
+					<Text as="p" color="secondary" size={3}>
+						{config.languages.endpointHelper}
+					</Text>
 
-			<CopyInputValue disabled={disabled} value={endpointURL} />
+					<CopyInputValue disabled={disabled} value={endpointURL} />
+				</>
+			)}
 
 			<label htmlFor="token">
 				<Text weight="semi-bold">{config.languages.tokenLabel}</Text>
