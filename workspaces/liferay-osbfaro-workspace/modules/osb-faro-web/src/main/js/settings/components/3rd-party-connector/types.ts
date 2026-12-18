@@ -62,6 +62,7 @@ export interface ConnectorConfig {
 	entities: ConnectorEntityDescriptor[];
 
 	helpUrl?: string;
+	hideConnectionStatus?: boolean;
 	integrationType: IntegrationType;
 	languages: Languages;
 	requiresLDP?: boolean;

@@ -521,20 +521,22 @@ const ConnectorEntityList: React.FC<IConnectorEntityListProps> = ({
 
 	return (
 		<div>
-			<div className="mb-4">
-				<Card.SubHeader
-					title={Liferay.Language.get('connection-status')}
-				/>
+			{!config.hideConnectionStatus && (
+				<div className="mb-4">
+					<Card.SubHeader
+						title={Liferay.Language.get('connection-status')}
+					/>
 
-				<ClayAlert
-					className="mt-3"
-					displayType={connectionStatusAlert.displayType}
-				>
-					{connectionStatusAlert.message}
-				</ClayAlert>
+					<ClayAlert
+						className="mt-3"
+						displayType={connectionStatusAlert.displayType}
+					>
+						{connectionStatusAlert.message}
+					</ClayAlert>
 
-				<ConnectorStatusList entries={logEntries} />
-			</div>
+					<ConnectorStatusList entries={logEntries} />
+				</div>
+			)}
 
 			<div>
 				<Card.SubHeader
@@ -560,6 +562,7 @@ const ConnectorEntityList: React.FC<IConnectorEntityListProps> = ({
 				<ConnectorEntities
 					connectorStatus={connectorStatus}
 					entities={config.entities}
+					hideStatus={config.hideConnectionStatus}
 					labelledCounts={labelledCounts}
 					syncedCounts={syncedCounts}
 				/>

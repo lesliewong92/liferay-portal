@@ -1171,4 +1171,36 @@ describe('ConnectorOverview', () => {
 			});
 		});
 	});
+
+	describe('Synced Data card — connection status opt-out', () => {
+		it('renders the Connection Status section by default', () => {
+			mockEntityCount(5);
+
+			const {getByText} = renderOverview({
+				config: buildConfig({entities: [{entity: Entity.Accounts}]}),
+			});
+
+			expect(getByText(/^connection status$/i)).toBeInTheDocument();
+			expect(getByText(/^configured$/i)).toBeInTheDocument();
+		});
+
+		it('leaves out the Connection Status section and the row status badge when the config opts out', () => {
+			mockEntityCount(5);
+
+			const {queryByText} = renderOverview({
+				config: buildConfig({
+					entities: [{entity: Entity.Accounts}],
+					hideConnectionStatus: true,
+				}),
+			});
+
+			expect(queryByText(/^connection status$/i)).toBeNull();
+			expect(
+				queryByText(
+					/^all data coming from this data source is up to date\. there are no errors to report\.$/i
+				)
+			).toBeNull();
+			expect(queryByText(/^configured$/i)).toBeNull();
+		});
+	});
 });

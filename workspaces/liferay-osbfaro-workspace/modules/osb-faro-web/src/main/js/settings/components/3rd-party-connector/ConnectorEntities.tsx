@@ -17,6 +17,7 @@ import {toLocale} from 'shared/util/numbers';
 interface IConnectorEntitiesProps {
 	connectorStatus?: ConnectorStatus;
 	entities: ConnectorEntityDescriptor[];
+	hideStatus?: boolean;
 	labelledCounts?: {[entity: string]: ConnectorEntityCount[] | null};
 	syncedCounts: {[entity: string]: number | undefined};
 }
@@ -48,6 +49,7 @@ const LabelledCounts: React.FC<{
 const ConnectorEntities: React.FC<IConnectorEntitiesProps> = ({
 	connectorStatus,
 	entities,
+	hideStatus = false,
 	labelledCounts = {},
 	syncedCounts,
 }) => (
@@ -93,16 +95,20 @@ const ConnectorEntities: React.FC<IConnectorEntitiesProps> = ({
 						)}
 					</ClayList.ItemField>
 
-					<ClayList.ItemField className="justify-content-center">
-						<Label
-							displayType={configured ? 'success' : 'secondary'}
-							inverse
-						>
-							{configured
-								? Liferay.Language.get('configured')
-								: Liferay.Language.get('unconfigured')}
-						</Label>
-					</ClayList.ItemField>
+					{!hideStatus && (
+						<ClayList.ItemField className="justify-content-center">
+							<Label
+								displayType={
+									configured ? 'success' : 'secondary'
+								}
+								inverse
+							>
+								{configured
+									? Liferay.Language.get('configured')
+									: Liferay.Language.get('unconfigured')}
+							</Label>
+						</ClayList.ItemField>
+					)}
 				</ClayList.Item>
 			);
 		})}

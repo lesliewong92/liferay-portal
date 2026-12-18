@@ -188,4 +188,17 @@ describe('ConnectorEntities', () => {
 		expect(getByText('–')).toBeInTheDocument();
 		expect(queryByText(/items synced/i)).toBeNull();
 	});
+
+	it('renders no status label when the status is hidden', () => {
+		const {queryByText} = render(
+			<ConnectorEntities
+				entities={[{entity: Entity.Accounts}]}
+				hideStatus
+				syncedCounts={{[Entity.Accounts]: 5}}
+			/>
+		);
+
+		expect(queryByText(/^configured$/i)).toBeNull();
+		expect(queryByText(/^unconfigured$/i)).toBeNull();
+	});
 });
