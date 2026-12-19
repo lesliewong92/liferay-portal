@@ -78,6 +78,13 @@ export function fetchConnectorEntityCount(
 	});
 }
 
+export function fetchEnabledProviderTypes({groupId}: RESTParams) {
+	return sendRequest({
+		method: 'GET',
+		path: `contacts/${groupId}/data_source/provider_types`,
+	});
+}
+
 export function generateConnectorToken({
 	groupId,
 	type,

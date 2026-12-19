@@ -22,6 +22,7 @@ import {
 } from 'shared/util/pagination';
 import {DataSource} from 'shared/util/records';
 import {DataSourceStates, DataSourceTypes, Sizes} from 'shared/util/constants';
+import {fetchEnabledProviderTypes} from 'shared/api/connector';
 import {formatDateToTimeZone, getCustomDateFormat} from 'shared/util/date';
 import {fromJS} from 'immutable';
 import {get} from 'lodash';
@@ -250,6 +251,14 @@ const DataSourceList: React.FC<IDataSourceListProps> = ({className}) => {
 		},
 	});
 
+	const {data: enabledProviderTypes} = useRequest({
+		dataSourceFn: fetchEnabledProviderTypes,
+		variables: {groupId},
+	});
+
+	const isProviderTypeEnabled = (providerType: string) =>
+		!enabledProviderTypes || enabledProviderTypes.includes(providerType);
+
 	const existingConnectorTypes = new Set<string>(
 		(data?.items ?? []).map(
 			(item: {provider: {type: string}}) => item.provider.type
@@ -259,19 +268,26 @@ const DataSourceList: React.FC<IDataSourceListProps> = ({className}) => {
 	const connectorItems = listAvailableConnectors(
 		existingConnectorTypes,
 		ldpEnabled
-	).map((config) => ({
-		label: config.displayName,
-		onClick: () => {
-			Liferay.Util.navigate(
-				setUriQueryValues({id: config.type}, dataSourceOnboardingURL)
-			);
-		},
-	}));
+	)
+		.filter(({type}) => isProviderTypeEnabled(type))
+		.map((config) => ({
+			label: config.displayName,
+			onClick: () => {
+				Liferay.Util.navigate(
+					setUriQueryValues(
+						{id: config.type},
+						dataSourceOnboardingURL
+					)
+				);
+			},
+		}));
 
 	const dataSourceItems = listStandaloneDescriptors()
 		.filter(
-			({OnboardingPage, requiresLDP}) =>
-				OnboardingPage && (!requiresLDP || ldpEnabled)
+			({OnboardingPage, requiresLDP, type}) =>
+				OnboardingPage &&
+				(!requiresLDP || ldpEnabled) &&
+				isProviderTypeEnabled(type)
 		)
 		.map(({label, menuLabel, type}) => ({
 			label: menuLabel ?? label,
@@ -283,7 +299,11 @@ const DataSourceList: React.FC<IDataSourceListProps> = ({className}) => {
 		}));
 
 	const apiConnectorItems = (connectors ?? [])
-		.filter(({providerType}) => !getDataSourceDescriptor(providerType))
+		.filter(
+			({providerType}) =>
+				!getDataSourceDescriptor(providerType) &&
+				isProviderTypeEnabled(providerType)
+		)
 		.map(({name, providerType}) => ({
 			label: name,
 			onClick: () => {

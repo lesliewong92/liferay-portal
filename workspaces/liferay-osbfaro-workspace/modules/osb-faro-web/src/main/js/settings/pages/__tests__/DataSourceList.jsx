@@ -2,6 +2,10 @@ jest.mock('settings/data-sources/connectors/queries/fetchConnectors', () => ({
 	fetchConnectors: jest.fn(() => Promise.resolve([])),
 }));
 
+jest.mock('shared/api/connector', () => ({
+	fetchEnabledProviderTypes: jest.fn(() => Promise.resolve(null)),
+}));
+
 import * as API from 'shared/api';
 import * as data from 'test/data';
 import DataSourceList, {
@@ -15,7 +19,8 @@ import mockStore, {mockStoreData} from 'test/mock-store';
 import React from 'react';
 import {DataSourceStates, DataSourceTypes} from 'shared/util/constants';
 import {fetchConnectors} from 'settings/data-sources/connectors/queries/fetchConnectors';
-import {fireEvent, render, screen} from '@testing-library/react';
+import {fetchEnabledProviderTypes} from 'shared/api/connector';
+import {fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {Provider} from 'react-redux';
 import {TimeZone} from 'shared/util/records';
 import {WorkspacePage} from 'test/mock-page-context';
@@ -390,4 +395,97 @@ describe('DataSourceList', () => {
 			screen.getAllByRole('menuitem', {name: 'Salesforce'})
 		).toHaveLength(1);
 	});
+
+	it('offers only the data sources whose provider type is enabled', async () => {
+		fetchEnabledProviderTypes.mockResolvedValue([
+			DataSourceTypes.Hubspot,
+			DataSourceTypes.Liferay,
+			'ZOHO_CRM',
+		]);
+
+		await openAddDataSourceMenu();
+
+		await waitFor(() =>
+			expect(getMenuItemLabels()).toEqual([
+				'Liferay DXP',
+				'HubSpot',
+				'Zoho CRM',
+			])
+		);
+		expect(fetchEnabledProviderTypes).toHaveBeenCalledWith({groupId: '23'});
+	});
+
+	it('offers every data source when every provider type is enabled', async () => {
+		fetchEnabledProviderTypes.mockResolvedValue([
+			DataSourceTypes.Demandbase,
+			DataSourceTypes.Hubspot,
+			DataSourceTypes.Liferay,
+			DataSourceTypes.MarketoCampaign,
+			DataSourceTypes.MarketoEventStream,
+			DataSourceTypes.Salesforce,
+			'ZOHO_CRM',
+		]);
+
+		await openAddDataSourceMenu();
+
+		await waitFor(() =>
+			expect(getMenuItemLabels()).toEqual(ALL_MENU_ITEM_LABELS)
+		);
+	});
+
+	it('offers every data source when the provider types cannot be fetched', async () => {
+		fetchEnabledProviderTypes.mockRejectedValue(new Error('error'));
+
+		await openAddDataSourceMenu();
+
+		await waitFor(() =>
+			expect(getMenuItemLabels()).toEqual(ALL_MENU_ITEM_LABELS)
+		);
+	});
 });
+
+const ALL_MENU_ITEM_LABELS = [
+	'Liferay DXP',
+	'Marketo Campaign',
+	'Salesforce',
+	'Demandbase',
+	'HubSpot',
+	'Marketo Event Stream',
+	'Zoho CRM',
+];
+
+function getMenuItemLabels() {
+	return screen
+		.getAllByRole('menuitem')
+		.map((menuItem) => menuItem.textContent);
+}
+
+async function openAddDataSourceMenu() {
+	API.dataSource.search.mockResolvedValue({
+		items: [data.mockCSVDataSource(1)],
+		total: 1,
+	});
+
+	fetchConnectors.mockResolvedValue([
+		{
+			authSchemes: [],
+			fieldSelectionEnabled: true,
+			name: 'Zoho CRM',
+			providerType: 'ZOHO_CRM',
+		},
+	]);
+
+	render(
+		<Provider store={mockStore(mockStoreData)}>
+			<WorkspacePage friendlyURL="/data-sources" ldpEnabled>
+				<DataSourceList />
+			</WorkspacePage>
+		</Provider>
+	);
+
+	fireEvent.click(
+		await screen.findByRole('button', {name: /add data source/i})
+	);
+
+	await screen.findByRole('menuitem', {name: 'Zoho CRM'});
+}
